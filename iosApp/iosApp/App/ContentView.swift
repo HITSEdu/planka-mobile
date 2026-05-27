@@ -8,23 +8,43 @@
 import SwiftUI
 
 struct ContentView: View {
+    @StateObject private var session: SessionManager = {
+        let baseURL = PlankaAPIConfig.baseURL ?? URL(string: PlankaAPIConfig.defaultBaseURLString)!
+        let service = PlankaAuthService(baseURL: baseURL)
+        return SessionManager(authService: service, storage: KeychainTokenStorage())
+    }()
+
     @State private var authScreen: AuthScreen = .signIn
 
     var body: some View {
-        switch authScreen {
-        case .signIn:
-            SignInView {
-                authScreen = .signUp
+        switch session.state {
+        case .loading:
+            ZStack {
+                Color(hex: "#0D0D0D").ignoresSafeArea()
+                ProgressView()
+                    .tint(.white)
             }
-        case .signUp:
-            SignUpView {
-                authScreen = .signIn
+            .onAppear { session.restoreSession() }
+
+        case .unauthenticated:
+            switch authScreen {
+            case .signIn:
+                SignInView(onSignUpTap: { authScreen = .signUp })
+                    .environmentObject(session)
+
+            case .signUp:
+                SignUpView(onSignInTap: { authScreen = .signIn })
+                    .environmentObject(session)
             }
+
+        case .authenticated:
+            MainScreenView()
+                .environmentObject(session)
         }
     }
 }
+
 private enum AuthScreen {
     case signIn
     case signUp
 }
-

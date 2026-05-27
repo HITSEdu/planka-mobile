@@ -4,7 +4,6 @@ import UIKit
 extension UIFont {
     private static func loadFont(named name: String, size: CGFloat) -> UIFont {
         if let f = UIFont(name: name, size: size) { return f }
-        // Fallback to system font to avoid crashes if font not registered
         return UIFont.systemFont(ofSize: size)
     }
 
@@ -44,7 +43,6 @@ extension UIFont {
 }
 
 extension UIFont {
-    /// Debug helper: prints available font families and names to console.
     static func debugListAvailableFonts() {
         for family in UIFont.familyNames.sorted() {
             print("Family: \(family)")
@@ -56,7 +54,6 @@ extension UIFont {
 }
 
 extension Font {
-    /// Create a SwiftUI `Font` from a scaled `UIFont`.
     static func ui(_ uiFont: UIFont) -> Font {
         return Font(uiFont)
     }

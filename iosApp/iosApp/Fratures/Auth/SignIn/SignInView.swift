@@ -10,13 +10,19 @@ import SwiftUI
 struct SignInView: View {
     let onSignUpTap: () -> Void
 
-    @State private var email = ""
-    @State private var password = ""
+    @EnvironmentObject private var session: SessionManager
+    @StateObject private var viewModel: SignInViewModel
     @State private var showPassword = false
+
+    init(onSignUpTap: @escaping () -> Void) {
+        self.onSignUpTap = onSignUpTap
+        let baseURL = PlankaAPIConfig.baseURL ?? URL(string: PlankaAPIConfig.defaultBaseURLString)!
+        _viewModel = StateObject(wrappedValue: SignInViewModel(authService: PlankaAuthService(baseURL: baseURL)))
+    }
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            
+
             LinearGradient(
                 colors: [
                     Color(hex: "#0D0D0D"),
@@ -28,14 +34,12 @@ struct SignInView: View {
             )
             .ignoresSafeArea()
 
-            
             Text("Planka")
                 .font(.ui(UIFont.Syncopate.Bold.title.withSize(48)))
                 .foregroundColor(.white)
                 .padding(.top, 18)
                 .padding(.leading, 14)
 
-            
             GeometryReader { geo in
                 Image("flowers2")
                     .resizable()
@@ -45,7 +49,6 @@ struct SignInView: View {
                     .zIndex(2)
             }
 
-            
             VStack {
                 Spacer()
 
@@ -56,13 +59,16 @@ struct SignInView: View {
                         .padding(.leading, 8)
 
                     VStack(spacing: 16) {
-                        
+
                         VStack(alignment: .leading, spacing: 8) {
                             Text("Email")
                                 .foregroundColor(.white)
                                 .font(.ui(UIFont.Raleway.Bold.body.withSize(20)))
 
-                            TextField("", text: $email)
+                            TextField("", text: $viewModel.email)
+                                .textInputAutocapitalization(.never)
+                                .keyboardType(.emailAddress)
+                                .autocorrectionDisabled()
                                 .padding(14)
                                 .background(Color.clear)
                                 .overlay(
@@ -72,7 +78,6 @@ struct SignInView: View {
                                 .foregroundColor(.white)
                         }
 
-                        
                         VStack(alignment: .leading, spacing: 8) {
                             Text("Пароль")
                                 .foregroundColor(.white)
@@ -80,10 +85,10 @@ struct SignInView: View {
 
                             HStack {
                                 if showPassword {
-                                    TextField("", text: $password)
+                                    TextField("", text: $viewModel.password)
                                         .foregroundColor(.white)
                                 } else {
-                                    SecureField("", text: $password)
+                                    SecureField("", text: $viewModel.password)
                                         .foregroundColor(.white)
                                 }
 
@@ -98,14 +103,11 @@ struct SignInView: View {
                                     .stroke(Color.white.opacity(0.95), lineWidth: 3)
                             )
                         }
-                        
+
                         Spacer().frame(height: 80)
 
-                        
-                        Button(action: {
-                            
-                        }) {
-                            Text("Войти")
+                        Button(action: { viewModel.login() }) {
+                            Text(viewModel.isLoading ? "Вход..." : "Войти")
                                 .font(.ui(UIFont.Raleway.Bold.body.withSize(20)))
                                 .foregroundColor(.white)
                                 .frame(maxWidth: .infinity)
@@ -119,15 +121,14 @@ struct SignInView: View {
                                         .stroke(Color.white.opacity(0.95), lineWidth: 3)
                                 )
                         }
+                        .disabled(viewModel.isLoading)
 
-                        
                         Rectangle()
                             .fill(Color.white.opacity(0.95))
                             .frame(height: 4)
                             .cornerRadius(2)
                             .padding(.horizontal, 6)
 
-                        
                         Button(action: onSignUpTap) {
                             Text("Еще нет аккаунта? Зарегистрироваться")
                                 .font(.ui(UIFont.Raleway.Regular.body))
@@ -162,9 +163,17 @@ struct SignInView: View {
             }
             .zIndex(2)
         }
+        .onAppear {
+            viewModel.onSuccess = { tokens in
+                session.handleAuthSuccess(tokens: tokens)
+            }
+        }
+        .alert(item: $viewModel.alert) { alert in
+            Alert(
+                title: Text(alert.title),
+                message: Text(alert.message),
+                dismissButton: .default(Text("OK"))
+            )
+        }
     }
 }
-
-
-
-
