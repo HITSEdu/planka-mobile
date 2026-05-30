@@ -1,0 +1,7 @@
+package ru.hitsedu.planka.core.session
+
+sealed interface SessionState {
+    data object Loading : SessionState
+    data object Authenticated : SessionState
+    data object Unauthenticated : SessionState
+}
