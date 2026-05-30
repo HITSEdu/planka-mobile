@@ -10,8 +10,8 @@ import SwiftUI
 struct ContentView: View {
     @StateObject private var session: SessionManager = {
         let baseURL = PlankaAPIConfig.baseURL ?? URL(string: PlankaAPIConfig.defaultBaseURLString)!
-        let service = PlankaAuthService(baseURL: baseURL)
-        return SessionManager(authService: service, storage: KeychainTokenStorage())
+        let sessionService = makeSessionService(baseURL: baseURL, storage: KeychainTokenStorage())
+        return SessionManager(sessionService: sessionService)
     }()
 
     @State private var authScreen: AuthScreen = .signIn

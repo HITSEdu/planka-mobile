@@ -1,13 +1,8 @@
 import Foundation
+import Shared
 import Security
 
-protocol TokenStorage {
-    func load() -> AuthTokenPair?
-    func save(_ tokens: AuthTokenPair)
-    func clear()
-}
-
-final class KeychainTokenStorage: TokenStorage {
+final class KeychainTokenStorage: NSObject, SessionTokenStorage {
     private let accessTokenKey = "planka.accessToken"
     private let refreshTokenKey = "planka.refreshToken"
 
@@ -19,7 +14,7 @@ final class KeychainTokenStorage: TokenStorage {
         return AuthTokenPair(accessToken: access, refreshToken: refresh)
     }
 
-    func save(_ tokens: AuthTokenPair) {
+    func save(tokens: AuthTokenPair) {
         keychainWrite(key: accessTokenKey, value: tokens.accessToken)
         keychainWrite(key: refreshTokenKey, value: tokens.refreshToken)
     }

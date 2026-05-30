@@ -1,4 +1,5 @@
 import Foundation
+import Shared
 
 @MainActor
 final class SignUpViewModel: ObservableObject {

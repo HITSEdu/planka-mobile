@@ -1,4 +1,5 @@
 import Foundation
+import Shared
 
 @MainActor
 final class SessionManager: ObservableObject {
@@ -10,51 +11,32 @@ final class SessionManager: ObservableObject {
 
     @Published private(set) var state: State = .loading
 
-    private let authService: AuthService
-    private let storage: TokenStorage
+    private let sessionService: PlankaSessionService
 
-    init(authService: AuthService, storage: TokenStorage) {
-        self.authService = authService
-        self.storage = storage
+    init(sessionService: PlankaSessionService) {
+        self.sessionService = sessionService
     }
 
     func restoreSession() {
-        guard let tokens = storage.load() else {
-            state = .unauthenticated
-            return
-        }
-
         Task {
             do {
-                let fresh = try await authService.refresh(refreshToken: tokens.refreshToken)
-                storage.save(fresh)
-                state = .authenticated
+                let restored = try await sessionService.restore().boolValue
+                state = restored ? .authenticated : .unauthenticated
             } catch {
-                storage.clear()
                 state = .unauthenticated
             }
         }
     }
 
-
-
     func handleAuthSuccess(tokens: AuthTokenPair) {
-        storage.save(tokens)
+        sessionService.save(tokens: tokens)
         state = .authenticated
     }
 
-
     func logout() {
-        let tokens = storage.load()
-        storage.clear()
         state = .unauthenticated
-
-        guard let tokens else { return }
         Task {
-            try? await authService.logout(
-                accessToken: tokens.accessToken,
-                refreshToken: tokens.refreshToken
-            )
+            try? await sessionService.logout()
         }
     }
 }
